@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nota Laundry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#FAFAF8;--paper-dim:#ECEAE2;--ink:#20242B;--ink-soft:#5B6472;
+ --denim:#355C77;--denim-deep:#1F3A4D;--soap:#DCEAE6;--sun:#E3A62F;--line:#C9D3D1;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper-dim);color:var(--ink);
+ font:16px/1.5 'Work Sans',system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:auto;padding:20px 16px 60px}
+.ticket{background:var(--paper);border-radius:4px;box-shadow:0 1px 0 var(--line),0 10px 24px -14px rgba(32,36,43,.35);padding:18px 16px 8px;position:relative}
+.ticket::after{content:'';position:absolute;left:0;right:0;bottom:-7px;height:14px;
+ background:radial-gradient(circle at 10px 0,transparent 7px,var(--paper) 7.5px) repeat-x;background-size:20px 14px;background-position:4px 0}
+h2{margin:0 0 2px;font-size:1.3rem;letter-spacing:-.01em}
+.sub{margin:0 0 14px;color:var(--ink-soft);font-size:.85rem}
+.clothesline{border-top:2px dashed var(--denim);margin-top:4px;padding-top:20px}
+.tabs{display:flex;gap:22px;justify-content:space-between}
+.tabs button{position:relative;flex:1;background:var(--paper);border:1px solid var(--line);border-radius:3px;
+ padding:7px 4px;font:500 .78rem 'Work Sans';color:var(--ink-soft);cursor:pointer}
+.tabs button::before{content:'';position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:2px;height:14px;background:var(--denim)}
+.tabs button::after{content:'';position:absolute;top:-20px;left:50%;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:var(--denim)}
+.tabs button.on{background:var(--denim-deep);border-color:var(--denim-deep);color:#fff}
+#pesan{min-height:1.2em;color:var(--denim-deep);font-size:.85rem;margin:10px 0 0}
+input,textarea{width:100%;font:inherit;padding:11px;margin:6px 0;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--denim);outline-offset:1px}
+button{font:500 .9rem 'Work Sans';padding:11px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+button.on{background:var(--denim-deep);border-color:var(--denim-deep);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row button{flex:1}
+.nota{border-top:2px dashed var(--line);padding:14px 2px 10px;margin-top:6px}
+.nota small{color:var(--ink-soft)}
+.progress{height:4px;background:var(--line);border-radius:2px;margin:6px 0 10px;overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--denim),var(--sun))}
+.total{display:inline-block;background:var(--sun);color:var(--denim-deep);border-radius:3px;padding:10px 16px;
+ font:700 1.4rem 'Space Mono',monospace;transform:rotate(-1deg);margin:6px 0}
+.money{font-family:'Space Mono',monospace}
+#gelembung{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.bbl{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,var(--soap) 60%,transparent 100%);
+ opacity:.85;animation:naik 1.4s ease-out forwards}
+@keyframes naik{0%{transform:translate(0,0) scale(.5);opacity:.9}70%{opacity:.6}100%{transform:translate(var(--dx,8px),-150px) scale(1);opacity:0}}
+@media (prefers-reduced-motion: reduce){.bbl{display:none}}
+</style></head><body>
+<main><div class="ticket">
+<h2 id="judul"></h2><p class="sub">Nota &amp; kasir laundry</p>
+<div class="clothesline"><div class="tabs" id="tabwrap"></div></div>
+<p id="pesan"></p><div id="isi"></div>
+</div></main>
+<div id="gelembung"></div>
+<script>
+const KEY='notaLaundry',STATUS=['Diterima','Dicuci','Selesai','Diambil'];
+let d={toko:'Laundry Saya',harga:{'Cuci setrika':7000,'Cuci kering':5000,'Setrika saja':4000},order:[]};
+try{const s=localStorage.getItem(KEY);if(s)d=JSON.parse(s)}catch(e){}
+let tab='Baru',filter='Semua',cari='',hapus=null,lay,lunas=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const waktu=t=>t?new Date(t).toLocaleString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+const info=t=>$('#pesan').textContent=t;
+const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){info('Data gagal disimpan!')}};
+const nomor=s=>{let n=s.replace(/\D/g,'');if(n.startsWith('620'))return '62'+n.slice(3);if(n[0]==='0')return '62'+n.slice(1);if(n[0]==='8')return '62'+n;return n};
+const link=o=>`https://wa.me/${nomor(o.wa)}?text=`+encodeURIComponent(`${d.toko}\nHalo ${o.nama}\n${o.layanan}, ${o.berat} kg\nTotal ${rp(o.total)} (${o.lunas?'lunas':'belum dibayar'})\nMasuk: ${waktu(o.id)}\nStatus: ${STATUS[o.status]}`);
+const tombol=(daftar,aktif,attr)=>daftar.map(x=>`<button type="button" data-${attr}="${x}" class="${x===aktif?'on':''}">${x}</button>`).join('');
+
+function render(){
+ $('#judul').textContent=d.toko;
+ $('#tabwrap').innerHTML=tombol(['Baru','Cucian','Laporan','Atur'],tab,'tab');
+ const el=$('#isi');
+ if(tab==='Baru')formBaru(el);
+ else if(tab==='Cucian'){
+  el.innerHTML=`<input id="q" placeholder="Cari nama atau nomor" value="${esc(cari)}"><div class="row">${tombol(['Semua','Belum bayar','Lunas','Belum diambil'],filter,'filter')}</div><div id="daftar"></div>`;
+  $('#q').oninput=e=>{cari=e.target.value;daftar()};
+  daftar();
+ }else if(tab==='Laporan'){
+  const hari=new Date().toDateString(),sama=t=>t&&new Date(t).toDateString()===hari;
+  const jum=a=>rp(a.reduce((s,o)=>s+o.total,0));
+  el.innerHTML=`<div class="nota">Pesanan hari ini: <b class="money">${d.order.filter(o=>sama(o.id)).length}</b><br>Uang masuk hari ini: <b class="money">${jum(d.order.filter(o=>sama(o.dibayar)))}</b><br>Total belum dibayar: <b class="money">${jum(d.order.filter(o=>!o.lunas))}</b></div>`;
+ }else{
+  el.innerHTML=`Nama laundry<input id="toko" value="${esc(d.toko)}">`+Object.keys(d.harga).map(k=>`${k} per kg<input data-h="${k}" type="number" value="${d.harga[k]}">`).join('')+`<button id="ok">Simpan</button><p class="sub">Cadangan data (salin teks ini ke tempat aman)</p><textarea id="cad" rows="5">${esc(JSON.stringify(d))}</textarea><button id="pulih">Pulihkan dari teks</button>`;
+  $('#ok').onclick=()=>{d.toko=$('#toko').value||d.toko;document.querySelectorAll('[data-h]').forEach(i=>d.harga[i.dataset.h]=+i.value||0);simpan();render();info('Tersimpan.')};
+  $('#pulih').onclick=()=>{try{const x=JSON.parse($('#cad').value);if(!Array.isArray(x.order)||!x.harga)throw 0;d=x;simpan();render();info('Data dipulihkan.')}catch(e){info('Teks cadangan tidak valid.')}};
+ }
+}
+
+function formBaru(el){
+ lay=lay||Object.keys(d.harga)[0];
+ const orang={};d.order.forEach(o=>orang[o.nama]=orang[o.nama]||o.wa);
+ el.innerHTML=`<form id="f"><input id="nama" list="pel" placeholder="Nama pelanggan" autocomplete="off" required>
+ <datalist id="pel">${Object.keys(orang).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <input id="wa" type="tel" placeholder="Nomor WA" required>
+ <div class="row">${tombol(Object.keys(d.harga),lay,'lay')}</div>
+ <input id="berat" type="number" step="0.1" min="0.1" placeholder="Berat (kg)" required>
+ <div class="row">${[1,2,3,5].map(n=>`<button type="button" data-kg="${n}">${n} kg</button>`).join('')}<button type="button" data-kg="+">+0,5</button></div>
+ <div class="row">${tombol(['Belum bayar','Lunas'],lunas?'Lunas':'Belum bayar','byr')}</div>
+ <p class="total" id="tot">Rp0</p>
+ <div class="row"><button>Simpan</button><button id="kirim" class="on">Simpan &amp; kirim WA</button></div></form>`;
+ $('#nama').oninput=e=>{if(orang[e.target.value])$('#wa').value=orang[e.target.value]};
+ $('#berat').oninput=hitung;
+ $('#f').onsubmit=e=>{
+  e.preventDefault();
+  if(!/^628\d{7,12}$/.test(nomor($('#wa').value)))return info('Nomor WA belum benar. Contoh: 081234567890');
+  const berat=+$('#berat').value,t=Date.now();
+  const o={id:t,nama:$('#nama').value.trim(),wa:$('#wa').value,layanan:lay,berat,total:Math.round(berat*d.harga[lay]),lunas,dibayar:lunas?t:null,diambil:null,status:0};
+  d.order.unshift(o);simpan();lunas=false;
+  if(e.submitter&&e.submitter.id==='kirim')window.open(link(o),'_blank');
+  tab='Cucian';filter='Semua';cari='';render();info('Pesanan disimpan.');
+ };
+}
+function hitung(){$('#tot').textContent=rp((+$('#berat').value||0)*d.harga[lay])}
+
+function daftar(){
+ const q=cari.toLowerCase();
+ const hasil=d.order.filter(o=>(o.nama.toLowerCase().includes(q)||o.wa.includes(q))&&(filter==='Semua'||filter==='Belum bayar'&&!o.lunas||filter==='Lunas'&&o.lunas||filter==='Belum diambil'&&o.status<3));
+ $('#daftar').innerHTML=hasil.map(o=>`<div class="nota"><b>${esc(o.nama)}</b>, <span class="money">${rp(o.total)}</span><br>${o.layanan}, ${o.berat} kg
+ <div class="progress"><span style="width:${(o.status+1)/4*100}%"></span></div>
+ ${STATUS[o.status]}, ${o.lunas?'lunas':'belum bayar'}<br><small>Pesan: ${waktu(o.id)}<br>Bayar: ${waktu(o.dibayar)}<br>Ambil: ${waktu(o.diambil)}</small><div class="row">${o.status<3?`<button data-maju="${o.id}">Tandai ${STATUS[o.status+1].toLowerCase()}</button>`:''}${o.lunas?'':`<button data-bayar="${o.id}">Tandai lunas</button>`}<button data-wa="${o.id}">Kirim WA</button><button data-hapus="${o.id}">${hapus==o.id?'Yakin hapus?':'Hapus'}</button></div></div>`).join('')||'<p>Tidak ada data.</p>';
+}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const s=b.dataset,ambil=id=>d.order.find(o=>o.id==id);
+ const pilih=()=>b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ if(s.tab){tab=s.tab;info('');render()}
+ else if(s.filter){filter=s.filter;render()}
+ else if(s.lay){lay=s.lay;pilih();hitung()}
+ else if(s.byr){lunas=s.byr==='Lunas';pilih()}
+ else if(s.kg){const i=$('#berat');i.value=s.kg==='+'?(+i.value||0)+0.5:s.kg;hitung()}
+ else if(s.wa)window.open(link(ambil(s.wa)),'_blank');
+ else if(s.maju){const o=ambil(s.maju);o.status++;if(o.status===3)o.diambil=Date.now();simpan();daftar()}
+ else if(s.bayar){const o=ambil(s.bayar);o.lunas=true;o.dibayar=Date.now();simpan();daftar()}
+ else if(s.hapus){if(hapus==s.hapus){d.order=d.order.filter(o=>o.id!=s.hapus);hapus=null;simpan()}else hapus=s.hapus;daftar()}
+});
+
+document.addEventListener('input',e=>{
+ if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.type==='button')return;
+ const r=e.target.getBoundingClientRect(),n=4+Math.random()*10;
+ const b=document.createElement('div');
+ b.className='bbl';
+ b.style.left=(r.right-16+Math.random()*10)+'px';
+ b.style.top=(r.top+r.height/2)+'px';
+ b.style.width=b.style.height=n+'px';
+ b.style.setProperty('--dx',(Math.random()*24-12)+'px');
+ $('#gelembung').appendChild(b);
+ setTimeout(()=>b.remove(),1500);
+});
+
+render();
+</script></body></html>
