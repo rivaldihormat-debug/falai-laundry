@@ -44,7 +44,7 @@ button.on{background:var(--denim-deep);border-color:var(--denim-deep);color:#fff
  opacity:.85;animation:naik 1.4s ease-out forwards}
 @keyframes naik{0%{transform:translate(0,0) scale(.5);opacity:.9}70%{opacity:.6}100%{transform:translate(var(--dx,8px),-150px) scale(1);opacity:0}}
 @media (prefers-reduced-motion: reduce){.bbl{display:none}}
-</style></head><body>
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1F3A4D"></head><body>
 <main><div class="ticket">
 <h2 id="judul"></h2><p class="sub">Nota &amp; kasir laundry</p>
 <div class="clothesline"><div class="tabs" id="tabwrap"></div></div>
@@ -149,4 +149,4 @@ document.addEventListener('input',e=>{
 });
 
 render();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
